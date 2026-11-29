@@ -1,0 +1,57 @@
+package com.gymprogress.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+@Entity
+@Table(name = "users")
+@Getter @Setter
+@NoArgsConstructor @AllArgsConstructor
+@Builder
+public class UserEntity {
+
+    @Id
+    @GeneratedValue
+    private UUID id;
+
+    @Column(nullable = false, unique = true, length = 100)
+    private String username;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    @Column(name = "password_hash", nullable = false)
+    private String passwordHash;
+
+    @Column(name = "display_name", length = 100)
+    private String displayName;
+
+    @Column(name = "weight_unit", length = 10)
+    @Builder.Default
+    private String weightUnit = "kg";
+
+    @Column(name = "dark_mode")
+    @Builder.Default
+    private Boolean darkMode = true;
+
+    @Column(name = "default_rest_time")
+    @Builder.Default
+    private Integer defaultRestTime = 90;
+
+    @Builder.Default
+    private OffsetDateTime createdAt = OffsetDateTime.now();
+
+    @Builder.Default
+    private OffsetDateTime updatedAt = OffsetDateTime.now();
+}
