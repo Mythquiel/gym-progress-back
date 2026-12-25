@@ -122,3 +122,63 @@ exercises ────────────────────┘
 **workout_exercises** — ćwiczenia w ramach treningu
 
 **sets** — serie (powtórzenia, ciężar, czas, dystans)
+
+## Odzyskiwanie hasła (Gymmetry)
+
+Frontend udostępnia `/forgot-password` i `/reset-password`. API:
+
+- `POST /api/auth/forgot-password` — `{ "email": "user@example.com", "language": "pl" }`;
+  odpowiedź `202` bez treści niezależnie od istnienia konta. Język: `pl` (domyślny) lub `en`.
+- `POST /api/auth/reset-password` — `{ "token": "...", "newPassword": "..." }`;
+  sukces `204`, nieaktualny/użyty token: `400` z kodem `INVALID_RESET_TOKEN`.
+
+Przed uruchomieniem nowego backendu wykonaj migrację `./gradlew liquibaseUpdate`
+(dodaje kolumny z `008_password_reset.sql`).
+
+### Gmail: gymmetry.app@gmail.com
+
+Wysyłka jest skonfigurowana dla konta `gymmetry.app@gmail.com`, przez
+`smtp.gmail.com:587`, z uwierzytelnianiem i wymaganym STARTTLS. Nadawca to
+`Gymmetry <gymmetry.app@gmail.com>`. Własna domena nie jest potrzebna.
+
+1. Na koncie `gymmetry.app@gmail.com` włącz weryfikację dwuetapową.
+2. Otwórz https://myaccount.google.com/apppasswords i utwórz hasło aplikacji „Gymmetry”.
+3. W prywatnym pliku **`.env` w katalogu backendu** uzupełnij istniejący wpis:
+
+   ```env
+   MAIL_PASSWORD=tu_wpisz_16_znakowe_haslo_aplikacji_bez_spacji
+   ```
+
+   Użyj hasła aplikacji Google, a nie zwykłego hasła konta. Nie dodawaj go do
+   `application.properties`, `fly.toml` ani `.env.example`. Plik `.env` jest ignorowany przez Git.
+4. Uruchom ponownie backend, aby wczytał hasło. Uruchamiaj go z katalogu repozytorium backendu.
+
+Lokalny `.env` ma ustawione `PASSWORD_RESET_ENABLED=true` i
+`FRONTEND_URL=http://localhost:5173`. Szablon pozostałych ustawień jest w `.env.example`.
+Po wypełnieniu hasła można użyć formularza `/forgot-password` dla istniejącego konta.
+
+Na Fly.io lokalny `.env` nie jest kopiowany do obrazu. Hasło wpisz w panelu aplikacji
+**gym-progress-api → Secrets**, jako **`MAIL_PASSWORD`**. Ustaw także
+`PASSWORD_RESET_ENABLED=true` oraz `FRONTEND_URL` na rzeczywisty adres frontendu online
+(nie adres backendu). Pozostałe domyślne ustawienia Gmaila są już w `application.properties`.
+Przed wdrożeniem kodu na Fly.io wykonaj migrację również na bazie używanej przez tę aplikację.
+Konfiguracja plików lokalnych sama w sobie nie wdraża zmian na Fly.io.
+
+Bez ustawienia `PASSWORD_RESET_ENABLED` odzyskiwanie pozostaje wyłączone.
+Do testów lokalnych można użyć serwera przechwytującego wiadomości (np. Mailpit):
+`MAIL_HOST=localhost`, `MAIL_PORT=1025`, `MAIL_SMTP_AUTH=false`,
+`MAIL_STARTTLS_ENABLED=false`, `MAIL_FROM=noreply@gymmetry.test`,
+`FRONTEND_URL=http://localhost:5173` i `PASSWORD_RESET_ENABLED=true`.
+
+Link wygasa po 15 minutach, jest jednorazowy i zastępuje poprzedni link.
+W bazie przechowywany jest wyłącznie skrót tokenu. Token w linku jest we fragmencie
+`#token=...`, więc nie trafia do logów serwera frontendu ani nagłówka Referer.
+Adres e-mail musi odpowiadać adresowi zapisanemu na koncie (jak przy logowaniu).
+Wysyłka jest asynchroniczna po zatwierdzeniu transakcji; kolejne wiadomości dla tego
+samego konta są ograniczone do jednej na minutę. Błędy SMTP są raportowane w logach
+bez adresów i tokenów; po awarii wysyłki użytkownik może ponowić próbę po minucie.
+Kolejka wysyłki jest w pamięci, więc przerwanie procesu może wymagać ponownego żądania linku.
+Na publicznym reverse proxy ustaw również limit żądań dla `/api/auth/forgot-password`
+i `/api/auth/reset-password` na adres IP.
+Reset hasła unieważnia poprzednie tokeny dostępu i odświeżania (wersja sesji w bazie).
+Standardowa zmiana hasła w ustawieniach unieważnia oczekujące linki resetujące.

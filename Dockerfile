@@ -1,5 +1,5 @@
 # Build stage
-FROM gradle:8.14-jdk25 AS build
+FROM gradle:9.1-jdk25 AS build
 WORKDIR /app
 
 COPY build.gradle settings.gradle ./
@@ -18,5 +18,8 @@ WORKDIR /app
 COPY --from=build /app/build/libs/*.jar app.jar
 
 EXPOSE 8080
+
+# Memory-friendly JVM flags for a 512 MB Fly.io machine.
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
 
 ENTRYPOINT ["java", "-jar", "app.jar"]
