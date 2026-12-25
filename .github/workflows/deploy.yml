@@ -1,8 +1,13 @@
 name: Deploy backend
 
-# On every push/merge to main:
-#   1. Liquibase update on Supabase   (skipped when the commit message contains [NO-DB])
-#   2. flyctl deploy to Fly.io        (only if step 1 succeeded or was skipped)
+# On every push/merge to main: Liquibase update on Supabase, then flyctl deploy to Fly.io.
+# Put a tag anywhere in the commit message (for a squash merge: the PR title or body) to change that:
+#
+#   [NO-DB]      skip Liquibase, only deploy
+#   [DB-ONLY]    only Liquibase, skip the deploy
+#   [NO-DEPLOY]  run nothing (wins over the other tags)
+#
+# [NO-DB] together with [DB-ONLY] contradict each other and result in nothing being run.
 # A failed migration stops the deploy, so new code never runs on an old schema.
 
 on:
@@ -10,10 +15,14 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      skip_db:
-        description: "Skip Liquibase (same as [NO-DB] in the commit message)"
-        type: boolean
-        default: false
+      mode:
+        description: "What to run"
+        type: choice
+        default: all
+        options:
+          - all
+          - db-only
+          - deploy-only
 
 # One run at a time; a newer push waits instead of cancelling a deploy in progress.
 concurrency:
@@ -24,12 +33,42 @@ permissions:
   contents: read
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      run_db: ${{ steps.plan.outputs.run_db }}
+      run_deploy: ${{ steps.plan.outputs.run_deploy }}
+    steps:
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          MODE: ${{ inputs.mode }}
+          # Passed through env (not interpolated into the script) so the message can't inject shell code.
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          run_db=true
+          run_deploy=true
+
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            [ "$MODE" = "db-only" ] && run_deploy=false
+            [ "$MODE" = "deploy-only" ] && run_db=false
+          else
+            has() { printf '%s' "$MESSAGE" | grep -qiF "$1"; }
+            has '[NO-DB]'     && run_db=false
+            has '[DB-ONLY]'   && run_deploy=false
+            if has '[NO-DEPLOY]'; then run_db=false; run_deploy=false; fi
+          fi
+
+          echo "run_db=$run_db"         >> "$GITHUB_OUTPUT"
+          echo "run_deploy=$run_deploy" >> "$GITHUB_OUTPUT"
+          echo "Liquibase: $run_db | Fly deploy: $run_deploy" | tee -a "$GITHUB_STEP_SUMMARY"
+
   migrate:
+    needs: plan
+    if: ${{ needs.plan.outputs.run_db == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: >-
-      ${{ (github.event_name == 'workflow_dispatch' && !inputs.skip_db) ||
-          (github.event_name == 'push' && !contains(github.event.head_commit.message, '[NO-DB]')) }}
     # Optional manual gate: Settings -> Environments -> production -> Required reviewers.
     environment: production
     steps:
@@ -52,11 +91,13 @@ jobs:
             update
 
   deploy:
+    needs: [plan, migrate]
+    # Run after a successful migration, or when it was skipped. Never after a failed one.
+    if: >-
+      ${{ !cancelled() && needs.plan.outputs.run_deploy == 'true' &&
+          (needs.migrate.result == 'success' || needs.migrate.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: migrate
-    # Run after a successful migration, or when it was skipped. Never after a failed one.
-    if: ${{ !cancelled() && (needs.migrate.result == 'success' || needs.migrate.result == 'skipped') }}
     steps:
       - uses: actions/checkout@v4
 

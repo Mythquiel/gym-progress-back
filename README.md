@@ -123,6 +123,63 @@ exercises ────────────────────┘
 
 **sets** — serie (powtórzenia, ciężar, czas, dystans)
 
+## CI/CD (GitHub Actions)
+
+Workflow `.github/workflows/deploy.yml` uruchamia się po każdym pushu/merge'u do `main`:
+
+1. **Liquibase update** na Supabase (`db/changelog.yaml`),
+2. **`flyctl deploy`** na Fly.io (aplikacja `gymmetry-api`).
+
+Nieudana migracja zatrzymuje deploy, więc nowy kod nie trafia na starą bazę.
+Frontend (repo `gym-tracker-front`) wdraża Vercel automatycznie po merge'u do `main`, bez tego workflow.
+
+### Tagi w wiadomości commita
+
+Wpisz tag w wiadomości commita (przy squash merge: w tytule lub opisie PR). Wielkość liter nie ma znaczenia.
+
+| Tag | Liquibase | Fly deploy |
+|---|---|---|
+| *(brak)* | tak | tak |
+| `[NO-DB]` | pomija | tak |
+| `[DB-ONLY]` | tak | pomija |
+| `[NO-DEPLOY]` | pomija | pomija |
+
+`[NO-DEPLOY]` ma pierwszeństwo nad pozostałymi. `[NO-DB]` razem z `[DB-ONLY]` się wykluczają,
+więc nic się nie uruchomi. Wbudowany `[skip ci]` GitHuba też działa (pomija cały workflow).
+
+### Ręczne uruchomienie
+
+Actions → *Deploy backend* → *Run workflow* → `mode`: `all`, `db-only` albo `deploy-only`.
+
+### Konfiguracja jednorazowa
+
+W repo na GitHubie: **Settings → Secrets and variables → Actions → New repository secret**.
+
+| Secret | Wartość |
+|---|---|
+| `SUPABASE_DB_URL` | `jdbc:postgresql://<host-session-pooler>:5432/postgres?sslmode=require` |
+| `SUPABASE_DB_USER` | `postgres.<project-ref>` |
+| `SUPABASE_DB_PASSWORD` | hasło do bazy Supabase |
+| `FLY_API_TOKEN` | `flyctl tokens create deploy -a gymmetry-api` |
+
+Użyj *session* poolera Supabase (port 5432), nie transaction poolera (6543).
+Opcjonalna bramka: **Settings → Environments → production → Required reviewers**. Każda migracja
+czeka wtedy na ręczne zatwierdzenie.
+
+### Migracja ręcznie (np. z laptopa)
+
+Przez Dockera, z parametrami podanymi wprost. `./gradlew liquibaseUpdate` czyta `liquibase.properties`
+(lokalna baza) i potrafi cicho zignorować zmienne środowiskowe.
+
+```bash
+read -s DBPASS
+docker run --rm -v "$PWD:/liquibase/changelog" liquibase/liquibase:4.28 \
+  --searchPath=/liquibase/changelog --changelog-file=db/changelog.yaml \
+  --url='jdbc:postgresql://<host-session-pooler>:5432/postgres?sslmode=require' \
+  --username='postgres.<project-ref>' --password="$DBPASS" update
+unset DBPASS
+```
+
 ## Odzyskiwanie hasła (Gymmetry)
 
 Frontend udostępnia `/forgot-password` i `/reset-password`. API:
