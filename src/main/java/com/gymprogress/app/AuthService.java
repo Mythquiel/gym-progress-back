@@ -3,7 +3,10 @@ package com.gymprogress.app;
 import com.gymprogress.api.dto.AuthLoginDto;
 import com.gymprogress.api.dto.AuthRegisterDto;
 import com.gymprogress.api.dto.AuthResponseDto;
+import com.gymprogress.api.dto.ChangePasswordDto;
+import com.gymprogress.api.dto.InviteCodeDto;
 import com.gymprogress.api.dto.UserDto;
+import com.gymprogress.domain.InviteCodeEntity;
 import com.gymprogress.domain.UserEntity;
 import com.gymprogress.security.JwtService;
 import io.jsonwebtoken.Claims;
@@ -12,18 +15,27 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final InviteCodeRepository inviteCodeRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
     public AuthResponseDto register(AuthRegisterDto dto) {
+        InviteCodeEntity invite = inviteCodeRepository.findByCode(dto.getInviteCode())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid invite code"));
+        if (Boolean.TRUE.equals(invite.getUsed())) {
+            throw new IllegalArgumentException("Invite code already used");
+        }
+
         if (userRepository.existsByEmail(dto.getEmail())) {
             throw new IllegalArgumentException("Email already in use");
         }
@@ -41,14 +53,22 @@ public class AuthService {
                 .build();
 
         user = userRepository.save(user);
+
+        invite.setUsed(true);
+        invite.setUsedBy(user);
+        invite.setUsedAt(OffsetDateTime.now());
+        inviteCodeRepository.save(invite);
+
         return buildAuthResponse(user);
     }
 
     public AuthResponseDto login(AuthLoginDto dto) {
-        UserEntity user = userRepository.findByEmail(dto.getEmail())
-                .orElseThrow(() -> new IllegalArgumentException("Invalid credentials"));
+        String login = dto.getLogin();
+        UserEntity user = login.contains("@")
+                ? userRepository.findByEmail(login).orElse(null)
+                : userRepository.findByUsername(login).orElse(null);
 
-        if (!passwordEncoder.matches(dto.getPassword(), user.getPasswordHash())) {
+        if (user == null || !passwordEncoder.matches(dto.getPassword(), user.getPasswordHash())) {
             throw new IllegalArgumentException("Invalid credentials");
         }
 
@@ -77,6 +97,59 @@ public class AuthService {
                 .email(user.getEmail())
                 .displayName(user.getDisplayName())
                 .build();
+    }
+
+    public void changePassword(UUID userId, ChangePasswordDto dto) {
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new NoSuchElementException("User not found"));
+        if (!passwordEncoder.matches(dto.getCurrentPassword(), user.getPasswordHash())) {
+            throw new IllegalArgumentException("Current password is incorrect");
+        }
+        user.setPasswordHash(passwordEncoder.encode(dto.getNewPassword()));
+        user.setUpdatedAt(OffsetDateTime.now());
+        userRepository.save(user);
+    }
+
+    public InviteCodeDto generateInviteCode(UUID createdByUserId) {
+        UserEntity creator = userRepository.findById(createdByUserId)
+                .orElseThrow(() -> new NoSuchElementException("User not found"));
+        if (!Boolean.TRUE.equals(creator.getIsAdmin())) {
+            throw new IllegalArgumentException("Only admins can generate invite codes");
+        }
+
+        String code = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        InviteCodeEntity invite = InviteCodeEntity.builder()
+                .code(code)
+                .createdBy(creator)
+                .build();
+        invite = inviteCodeRepository.save(invite);
+
+        return InviteCodeDto.builder()
+                .id(invite.getId())
+                .code(invite.getCode())
+                .used(false)
+                .createdAt(invite.getCreatedAt())
+                .build();
+    }
+
+    public List<InviteCodeDto> listInviteCodes(UUID userId) {
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new NoSuchElementException("User not found"));
+        if (!Boolean.TRUE.equals(user.getIsAdmin())) {
+            throw new IllegalArgumentException("Only admins can list invite codes");
+        }
+
+        return inviteCodeRepository.findByCreatedByIdOrderByCreatedAtDesc(userId)
+                .stream()
+                .map(inv -> InviteCodeDto.builder()
+                        .id(inv.getId())
+                        .code(inv.getCode())
+                        .used(Boolean.TRUE.equals(inv.getUsed()))
+                        .usedByUsername(inv.getUsedBy() != null ? inv.getUsedBy().getUsername() : null)
+                        .createdAt(inv.getCreatedAt())
+                        .usedAt(inv.getUsedAt())
+                        .build())
+                .collect(Collectors.toList());
     }
 
     private AuthResponseDto buildAuthResponse(UserEntity user) {

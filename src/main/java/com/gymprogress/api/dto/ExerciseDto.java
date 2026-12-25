@@ -19,4 +19,17 @@ public class ExerciseDto {
     private String[] equipment;
     private String imageUrl;
     private Boolean isDefault;
+
+    // RepDB fields
+    private String nameEn;
+    private String description;
+    private String[] instructions;
+    private String[] tips;
+    private String[] secondaryMuscles;
+    private String difficulty;
+    private String bodyPart;
+    private String imageUrlPeak;
+    private String descriptionPl;
+    private String[] instructionsPl;
+    private String[] tipsPl;
 }

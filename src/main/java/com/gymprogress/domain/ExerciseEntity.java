@@ -59,4 +59,46 @@ public class ExerciseEntity {
 
     @Builder.Default
     private OffsetDateTime createdAt = OffsetDateTime.now();
+
+    // RepDB fields
+    @Column(name = "repdb_id", length = 100, unique = true)
+    private String repdbId;
+
+    @Column(name = "name_en", length = 500)
+    private String nameEn;
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "instructions", columnDefinition = "text[]")
+    private String[] instructions;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "tips", columnDefinition = "text[]")
+    private String[] tips;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "secondary_muscles", columnDefinition = "text[]")
+    private String[] secondaryMuscles;
+
+    @Column(length = 20)
+    private String difficulty;
+
+    @Column(name = "body_part", length = 50)
+    private String bodyPart;
+
+    @Column(name = "image_url_peak", length = 500)
+    private String imageUrlPeak;
+
+    @Column(name = "description_pl", columnDefinition = "TEXT")
+    private String descriptionPl;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "instructions_pl", columnDefinition = "text[]")
+    private String[] instructionsPl;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "tips_pl", columnDefinition = "text[]")
+    private String[] tipsPl;
 }

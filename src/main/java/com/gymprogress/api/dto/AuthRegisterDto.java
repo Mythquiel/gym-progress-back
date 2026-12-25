@@ -14,4 +14,6 @@ public class AuthRegisterDto {
     @NotBlank @Size(min = 6)
     private String password;
     private String displayName;
+    @NotBlank
+    private String inviteCode;
 }

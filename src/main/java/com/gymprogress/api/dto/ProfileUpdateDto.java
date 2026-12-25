@@ -8,4 +8,6 @@ public class ProfileUpdateDto {
     private String weightUnit;
     private Boolean darkMode;
     private Integer defaultRestTime;
+    private String[] hiddenBodyParts;
+    private String[] hiddenEquipment;
 }

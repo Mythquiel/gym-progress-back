@@ -6,7 +6,7 @@ import lombok.Data;
 @Data
 public class AuthLoginDto {
     @NotBlank
-    private String email;
+    private String login;
     @NotBlank
     private String password;
 }

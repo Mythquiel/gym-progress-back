@@ -7,3 +7,9 @@ databaseChangeLog:
       file: db/scripts/003_schema.sql
   - include:
       file: db/scripts/004_seed_default_exercises.sql
+  - include:
+      file: db/scripts/005_repdb_exercises.sql
+  - include:
+      file: db/scripts/006_invite_codes.sql
+  - include:
+      file: db/scripts/007_user_preferences.sql

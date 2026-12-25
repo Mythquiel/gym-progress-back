@@ -32,6 +32,8 @@ public class ProfileService {
         if (dto.getWeightUnit() != null) user.setWeightUnit(dto.getWeightUnit());
         if (dto.getDarkMode() != null) user.setDarkMode(dto.getDarkMode());
         if (dto.getDefaultRestTime() != null) user.setDefaultRestTime(dto.getDefaultRestTime());
+        if (dto.getHiddenBodyParts() != null) user.setHiddenBodyParts(dto.getHiddenBodyParts());
+        if (dto.getHiddenEquipment() != null) user.setHiddenEquipment(dto.getHiddenEquipment());
         user.setUpdatedAt(OffsetDateTime.now());
 
         user = userRepository.save(user);

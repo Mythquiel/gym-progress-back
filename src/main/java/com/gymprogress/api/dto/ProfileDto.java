@@ -19,4 +19,6 @@ public class ProfileDto {
     private String weightUnit;
     private Boolean darkMode;
     private Integer defaultRestTime;
+    private String[] hiddenBodyParts;
+    private String[] hiddenEquipment;
 }

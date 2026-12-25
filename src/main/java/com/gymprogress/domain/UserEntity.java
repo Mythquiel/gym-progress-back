@@ -54,4 +54,18 @@ public class UserEntity {
 
     @Builder.Default
     private OffsetDateTime updatedAt = OffsetDateTime.now();
+
+    @Column(name = "is_admin")
+    @Builder.Default
+    private Boolean isAdmin = false;
+
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.ARRAY)
+    @Column(name = "hidden_body_parts", columnDefinition = "text[]")
+    @Builder.Default
+    private String[] hiddenBodyParts = {};
+
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.ARRAY)
+    @Column(name = "hidden_equipment", columnDefinition = "text[]")
+    @Builder.Default
+    private String[] hiddenEquipment = {};
 }
