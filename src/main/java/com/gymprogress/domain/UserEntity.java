@@ -11,6 +11,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -81,4 +82,21 @@ public class UserEntity {
     @Column(name = "hidden_equipment", columnDefinition = "text[]")
     @Builder.Default
     private String[] hiddenEquipment = {};
+
+    @Column(name = "calories_enabled", nullable = false)
+    @Builder.Default
+    private Boolean caloriesEnabled = false;
+
+    @Column(name = "body_weight_kg", precision = 5, scale = 1)
+    private BigDecimal bodyWeightKg;
+
+    @Column(name = "height_cm")
+    private Integer heightCm;
+
+    @Column(name = "age_years")
+    private Integer ageYears;
+
+    /** "male", "female" or null when not given. */
+    @Column(name = "sex", length = 10)
+    private String sex;
 }

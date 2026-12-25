@@ -34,6 +34,11 @@ public class ProfileService {
         if (dto.getDefaultRestTime() != null) user.setDefaultRestTime(dto.getDefaultRestTime());
         if (dto.getHiddenBodyParts() != null) user.setHiddenBodyParts(dto.getHiddenBodyParts());
         if (dto.getHiddenEquipment() != null) user.setHiddenEquipment(dto.getHiddenEquipment());
+        if (dto.getCaloriesEnabled() != null) user.setCaloriesEnabled(dto.getCaloriesEnabled());
+        if (dto.getBodyWeightKg() != null) user.setBodyWeightKg(dto.getBodyWeightKg());
+        if (dto.getHeightCm() != null) user.setHeightCm(dto.getHeightCm());
+        if (dto.getAgeYears() != null) user.setAgeYears(dto.getAgeYears());
+        if (dto.getSex() != null) user.setSex("none".equals(dto.getSex()) ? null : dto.getSex());
         user.setUpdatedAt(OffsetDateTime.now());
 
         user = userRepository.save(user);
