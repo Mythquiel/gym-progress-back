@@ -2,6 +2,7 @@ package com.gymprogress.security;
 
 import com.gymprogress.app.AuthService;
 import com.gymprogress.app.InviteCodeRepository;
+import com.gymprogress.app.InviteMailer;
 import com.gymprogress.app.UserRepository;
 import com.gymprogress.domain.UserEntity;
 import io.jsonwebtoken.Claims;
@@ -63,7 +64,8 @@ class PasswordResetSessionTest {
         String refreshToken = jwt.generateRefreshToken(user);
         user.setSessionVersion(1);
         when(users.findById(user.getId())).thenReturn(Optional.of(user));
-        AuthService auth = new AuthService(users, mock(InviteCodeRepository.class), mock(PasswordEncoder.class), jwt);
+        AuthService auth = new AuthService(users, mock(InviteCodeRepository.class), mock(PasswordEncoder.class), jwt,
+                mock(InviteMailer.class));
         assertThatThrownBy(() -> auth.refresh(refreshToken)).isInstanceOf(IllegalArgumentException.class);
     }
 

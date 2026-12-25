@@ -17,6 +17,9 @@ public class InviteCodeDto {
     private String code;
     private boolean used;
     private String usedByUsername;
+    private String usedByEmail;
     private OffsetDateTime createdAt;
     private OffsetDateTime usedAt;
+    /** Only set when an e-mail was requested: true if the SMTP server accepted it, false if sending failed. */
+    private Boolean emailSent;
 }

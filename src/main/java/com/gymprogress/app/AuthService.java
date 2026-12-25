@@ -6,6 +6,7 @@ import com.gymprogress.api.dto.AuthLoginDto;
 import com.gymprogress.api.dto.AuthRegisterDto;
 import com.gymprogress.api.dto.AuthResponseDto;
 import com.gymprogress.api.dto.ChangePasswordDto;
+import com.gymprogress.api.dto.InviteCodeCreateDto;
 import com.gymprogress.api.dto.InviteCodeDto;
 import com.gymprogress.api.dto.UserDto;
 import com.gymprogress.domain.InviteCodeEntity;
@@ -30,6 +31,7 @@ public class AuthService {
     private final InviteCodeRepository inviteCodeRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final InviteMailer inviteMailer;
 
     public AuthResponseDto register(AuthRegisterDto dto) {
         InviteCodeEntity invite = inviteCodeRepository.findByCode(dto.getInviteCode())
@@ -97,11 +99,16 @@ public class AuthService {
     public UserDto getCurrentUser(UUID userId) {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new NoSuchElementException("User not found"));
+        return toUserDto(user);
+    }
+
+    private UserDto toUserDto(UserEntity user) {
         return UserDto.builder()
                 .id(user.getId())
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .displayName(user.getDisplayName())
+                .isAdmin(Boolean.TRUE.equals(user.getIsAdmin()))
                 .build();
     }
 
@@ -119,58 +126,67 @@ public class AuthService {
         userRepository.save(user);
     }
 
-    public InviteCodeDto generateInviteCode(UUID createdByUserId) {
-        UserEntity creator = userRepository.findById(createdByUserId)
-                .orElseThrow(() -> new NoSuchElementException("User not found"));
-        if (!Boolean.TRUE.equals(creator.getIsAdmin())) {
-            throw new IllegalArgumentException("Only admins can generate invite codes");
-        }
+    /**
+     * Creates an invite code (admins only). If {@code request.email} is set the code is also e-mailed;
+     * {@code emailSent} in the result tells the admin whether that worked. The code itself is always saved.
+     */
+    public InviteCodeDto generateInviteCode(UUID createdByUserId, InviteCodeCreateDto request) {
+        UserEntity creator = requireAdmin(createdByUserId, "Only admins can generate invite codes");
 
         String code = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        InviteCodeEntity invite = InviteCodeEntity.builder()
+        InviteCodeEntity invite = inviteCodeRepository.save(InviteCodeEntity.builder()
                 .code(code)
                 .createdBy(creator)
-                .build();
-        invite = inviteCodeRepository.save(invite);
+                .build());
+
+        String email = request == null || request.getEmail() == null ? "" : request.getEmail().trim();
+        Boolean emailSent = null;
+        if (!email.isEmpty()) {
+            emailSent = inviteMailer.send(email, invite.getCode(), request.getLanguage());
+        }
 
         return InviteCodeDto.builder()
                 .id(invite.getId())
                 .code(invite.getCode())
                 .used(false)
                 .createdAt(invite.getCreatedAt())
+                .emailSent(emailSent)
                 .build();
     }
 
+    /** All invite codes (also those inserted by hand in SQL), newest first. Admins only. */
+    @Transactional(readOnly = true)
     public List<InviteCodeDto> listInviteCodes(UUID userId) {
-        UserEntity user = userRepository.findById(userId)
-                .orElseThrow(() -> new NoSuchElementException("User not found"));
-        if (!Boolean.TRUE.equals(user.getIsAdmin())) {
-            throw new IllegalArgumentException("Only admins can list invite codes");
-        }
+        requireAdmin(userId, "Only admins can list invite codes");
 
-        return inviteCodeRepository.findByCreatedByIdOrderByCreatedAtDesc(userId)
+        return inviteCodeRepository.findAllWithUsedBy()
                 .stream()
                 .map(inv -> InviteCodeDto.builder()
                         .id(inv.getId())
                         .code(inv.getCode())
                         .used(Boolean.TRUE.equals(inv.getUsed()))
                         .usedByUsername(inv.getUsedBy() != null ? inv.getUsedBy().getUsername() : null)
+                        .usedByEmail(inv.getUsedBy() != null ? inv.getUsedBy().getEmail() : null)
                         .createdAt(inv.getCreatedAt())
                         .usedAt(inv.getUsedAt())
                         .build())
                 .collect(Collectors.toList());
     }
 
+    private UserEntity requireAdmin(UUID userId, String message) {
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new NoSuchElementException("User not found"));
+        if (!Boolean.TRUE.equals(user.getIsAdmin())) {
+            throw new IllegalArgumentException(message);
+        }
+        return user;
+    }
+
     private AuthResponseDto buildAuthResponse(UserEntity user) {
         return AuthResponseDto.builder()
                 .accessToken(jwtService.generateAccessToken(user))
                 .refreshToken(jwtService.generateRefreshToken(user))
-                .user(UserDto.builder()
-                        .id(user.getId())
-                        .username(user.getUsername())
-                        .email(user.getEmail())
-                        .displayName(user.getDisplayName())
-                        .build())
+                .user(toUserDto(user))
                 .build();
     }
 }

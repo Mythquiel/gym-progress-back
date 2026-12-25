@@ -16,4 +16,6 @@ public class UserDto {
     private String username;
     private String email;
     private String displayName;
+    // Boxed on purpose: a primitive boolean would be serialized as "admin" instead of "isAdmin".
+    private Boolean isAdmin;
 }
