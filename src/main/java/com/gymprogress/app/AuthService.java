@@ -1,5 +1,7 @@
 package com.gymprogress.app;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import com.gymprogress.api.dto.AuthLoginDto;
 import com.gymprogress.api.dto.AuthRegisterDto;
 import com.gymprogress.api.dto.AuthResponseDto;
@@ -82,9 +84,13 @@ public class AuthService {
         }
 
         UUID userId = jwtService.getUserId(claims);
+        if (userId == null) throw new IllegalArgumentException("Invalid refresh token");
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new NoSuchElementException("User not found"));
 
+        if (!jwtService.hasCurrentSessionVersion(claims, user)) {
+            throw new IllegalArgumentException("Session expired. Please sign in again");
+        }
         return buildAuthResponse(user);
     }
 
@@ -99,13 +105,16 @@ public class AuthService {
                 .build();
     }
 
+    @Transactional
     public void changePassword(UUID userId, ChangePasswordDto dto) {
-        UserEntity user = userRepository.findById(userId)
+        UserEntity user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new NoSuchElementException("User not found"));
         if (!passwordEncoder.matches(dto.getCurrentPassword(), user.getPasswordHash())) {
             throw new IllegalArgumentException("Current password is incorrect");
         }
         user.setPasswordHash(passwordEncoder.encode(dto.getNewPassword()));
+        user.setPasswordResetTokenHash(null);
+        user.setPasswordResetExpiresAt(null);
         user.setUpdatedAt(OffsetDateTime.now());
         userRepository.save(user);
     }

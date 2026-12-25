@@ -13,3 +13,5 @@ databaseChangeLog:
       file: db/scripts/006_invite_codes.sql
   - include:
       file: db/scripts/007_user_preferences.sql
+  - include:
+      file: db/scripts/008_password_reset.sql

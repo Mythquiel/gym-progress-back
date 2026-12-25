@@ -34,6 +34,7 @@ public class JwtService {
 
     public String generateAccessToken(UserEntity user) {
         Map<String, Object> claims = new HashMap<>();
+        claims.put("sessionVersion", user.getSessionVersion());
         claims.put("username", user.getUsername());
         claims.put("email", user.getEmail());
         claims.put("displayName", user.getDisplayName());
@@ -41,7 +42,9 @@ public class JwtService {
     }
 
     public String generateRefreshToken(UserEntity user) {
-        return generateToken(new HashMap<>(), user.getId().toString(), refreshExpirationMs);
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("sessionVersion", user.getSessionVersion());
+        return generateToken(claims, user.getId().toString(), refreshExpirationMs);
     }
 
     private String generateToken(Map<String, Object> extraClaims, String subject, Long expiration) {
@@ -81,6 +84,12 @@ public class JwtService {
 
     public String getEmail(Claims claims) {
         return claims.get("email", String.class);
+    }
+
+    public boolean hasCurrentSessionVersion(Claims claims, UserEntity user) {
+        Integer version = claims.get("sessionVersion", Integer.class);
+        // Existing sessions remain valid until the first password reset.
+        return user.getSessionVersion().equals(version == null ? 0 : version);
     }
 
     public boolean isTokenExpired(Claims claims) {

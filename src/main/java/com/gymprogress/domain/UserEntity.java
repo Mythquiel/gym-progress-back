@@ -34,6 +34,19 @@ public class UserEntity {
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
+    @Column(name = "password_reset_token_hash", length = 64, unique = true)
+    private String passwordResetTokenHash;
+
+    @Column(name = "password_reset_expires_at")
+    private OffsetDateTime passwordResetExpiresAt;
+
+    @Column(name = "password_reset_requested_at")
+    private OffsetDateTime passwordResetRequestedAt;
+
+    @Column(name = "session_version", nullable = false)
+    @Builder.Default
+    private Integer sessionVersion = 0;
+
     @Column(name = "display_name", length = 100)
     private String displayName;
 

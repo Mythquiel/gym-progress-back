@@ -1,5 +1,9 @@
 package com.gymprogress.api;
 
+import com.gymprogress.app.PasswordResetService;
+import com.gymprogress.api.dto.ForgotPasswordDto;
+import com.gymprogress.api.dto.ResetPasswordDto;
+
 import com.gymprogress.api.dto.AuthLoginDto;
 import com.gymprogress.api.dto.AuthRefreshDto;
 import com.gymprogress.api.dto.AuthRegisterDto;
@@ -27,6 +31,20 @@ import java.util.List;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordDto dto) {
+        passwordResetService.requestReset(dto.getEmail(), dto.getLanguage());
+        // Same status/body for unknown emails, known accounts and cooldown requests.
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordDto dto) {
+        passwordResetService.resetPassword(dto.getToken(), dto.getNewPassword());
+        return ResponseEntity.noContent().build();
+    }
 
     @PostMapping("/register")
     public ResponseEntity<AuthResponseDto> register(@Valid @RequestBody AuthRegisterDto dto) {
