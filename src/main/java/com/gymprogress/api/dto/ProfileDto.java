@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Data
@@ -21,4 +22,9 @@ public class ProfileDto {
     private Integer defaultRestTime;
     private String[] hiddenBodyParts;
     private String[] hiddenEquipment;
+    private Boolean caloriesEnabled;
+    private BigDecimal bodyWeightKg;
+    private Integer heightCm;
+    private Integer ageYears;
+    private String sex;
 }
