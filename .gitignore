@@ -11,3 +11,4 @@ liquibase.properties
 *.jar
 *.war
 *.log
+node_modules/
