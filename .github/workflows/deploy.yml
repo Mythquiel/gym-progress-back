@@ -80,6 +80,15 @@ jobs:
           DB_USER: ${{ secrets.SUPABASE_DB_USER }}
           DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
+          missing=""
+          [ -z "$DB_URL" ]      && missing="$missing SUPABASE_DB_URL"
+          [ -z "$DB_USER" ]     && missing="$missing SUPABASE_DB_USER"
+          [ -z "$DB_PASSWORD" ] && missing="$missing SUPABASE_DB_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing or empty GitHub secrets:$missing (Settings -> Secrets and variables -> Actions)"
+            exit 1
+          fi
+
           docker run --rm \
             -v "$PWD:/liquibase/changelog" \
             -e LIQUIBASE_COMMAND_URL="$DB_URL" \
@@ -104,6 +113,11 @@ jobs:
       - uses: superfly/flyctl-actions/setup-flyctl@master
 
       - name: Deploy to Fly.io
-        run: flyctl deploy --remote-only
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "::error::Missing or empty GitHub secret: FLY_API_TOKEN (create it with: flyctl tokens create deploy -a gymmetry-api)"
+            exit 1
+          fi
+          flyctl deploy --remote-only
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
