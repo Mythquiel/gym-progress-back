@@ -113,8 +113,8 @@ All endpoints except those marked *public* require `Authorization: Bearer <acces
 | PUT | `/password` | Change password |
 | POST | `/forgot-password` | Request a reset e-mail (*public*) |
 | POST | `/reset-password` | Set a new password with a reset token (*public*) |
-| POST | `/invite-codes` | Generate an invite code (admin) |
-| GET | `/invite-codes` | List invite codes (admin) |
+| POST | `/invite-codes` | Generate an invite code (admin). Optional body `{ "email": "...", "language": "pl\|en" }` also e-mails the code; the response has `emailSent` |
+| GET | `/invite-codes` | List all invite codes with their status and who used them (admin) |
 
 ### Workouts (`/api/workouts`)
 

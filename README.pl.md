@@ -113,8 +113,8 @@ Wszystkie endpointy poza oznaczonymi jako *publiczny* wymagają nagłówka `Auth
 | PUT | `/password` | Zmiana hasła |
 | POST | `/forgot-password` | Prośba o mail resetujący (*publiczny*) |
 | POST | `/reset-password` | Nowe hasło na podstawie tokenu z maila (*publiczny*) |
-| POST | `/invite-codes` | Wygenerowanie kodu zaproszenia (admin) |
-| GET | `/invite-codes` | Lista kodów zaproszeń (admin) |
+| POST | `/invite-codes` | Wygenerowanie kodu zaproszenia (admin). Opcjonalne body `{ "email": "...", "language": "pl\|en" }` wysyła kod także mailem; odpowiedź zawiera `emailSent` |
+| GET | `/invite-codes` | Lista wszystkich kodów ze statusem i informacją, kto je wykorzystał (admin) |
 
 ### Treningi (`/api/workouts`)
 

@@ -9,6 +9,7 @@ import com.gymprogress.api.dto.AuthRefreshDto;
 import com.gymprogress.api.dto.AuthRegisterDto;
 import com.gymprogress.api.dto.AuthResponseDto;
 import com.gymprogress.api.dto.ChangePasswordDto;
+import com.gymprogress.api.dto.InviteCodeCreateDto;
 import com.gymprogress.api.dto.InviteCodeDto;
 import com.gymprogress.api.dto.UserDto;
 import com.gymprogress.app.AuthService;
@@ -73,8 +74,9 @@ public class AuthController {
     }
 
     @PostMapping("/invite-codes")
-    public ResponseEntity<InviteCodeDto> generateInviteCode() {
-        return ResponseEntity.ok(authService.generateInviteCode(SecurityUtils.getCurrentUserId()));
+    public ResponseEntity<InviteCodeDto> generateInviteCode(
+            @Valid @RequestBody(required = false) InviteCodeCreateDto dto) {
+        return ResponseEntity.ok(authService.generateInviteCode(SecurityUtils.getCurrentUserId(), dto));
     }
 
     @GetMapping("/invite-codes")
