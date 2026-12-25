@@ -1,26 +1,31 @@
-app = "gym-progress-api"
-primary_region = "waw"
+# fly.toml app configuration file generated for gymmetry-api on 2026-12-25T20:38:34+01:00
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
+app = 'gymmetry-api'
+primary_region = 'fra'
 
 [build]
-  dockerfile = "Dockerfile"
+  dockerfile = 'Dockerfile'
 
 [http_service]
   internal_port = 8080
   force_https = true
-  # Keep one machine warm: a JVM cold start takes 15-30 s, which feels broken in a PWA.
-  auto_stop_machines = "off"
+  auto_stop_machines = 'off'
   auto_start_machines = true
   min_machines_running = 1
-
-[[vm]]
-  size = "shared-cpu-1x"
-  memory = "512mb"
 
 [checks]
   [checks.health]
     port = 8080
-    type = "http"
-    interval = "30s"
-    timeout = "5s"
-    grace_period = "60s"
-    path = "/actuator/health"
+    type = 'http'
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '1m0s'
+    path = '/actuator/health'
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  memory = '512mb'
+  cpus = 1

@@ -1,0 +1,68 @@
+name: Deploy backend
+
+# On every push/merge to main:
+#   1. Liquibase update on Supabase   (skipped when the commit message contains [NO-DB])
+#   2. flyctl deploy to Fly.io        (only if step 1 succeeded or was skipped)
+# A failed migration stops the deploy, so new code never runs on an old schema.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      skip_db:
+        description: "Skip Liquibase (same as [NO-DB] in the commit message)"
+        type: boolean
+        default: false
+
+# One run at a time; a newer push waits instead of cancelling a deploy in progress.
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: >-
+      ${{ (github.event_name == 'workflow_dispatch' && !inputs.skip_db) ||
+          (github.event_name == 'push' && !contains(github.event.head_commit.message, '[NO-DB]')) }}
+    # Optional manual gate: Settings -> Environments -> production -> Required reviewers.
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Liquibase update
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          DB_USER: ${{ secrets.SUPABASE_DB_USER }}
+          DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          docker run --rm \
+            -v "$PWD:/liquibase/changelog" \
+            -e LIQUIBASE_COMMAND_URL="$DB_URL" \
+            -e LIQUIBASE_COMMAND_USERNAME="$DB_USER" \
+            -e LIQUIBASE_COMMAND_PASSWORD="$DB_PASSWORD" \
+            liquibase/liquibase:4.28 \
+            --searchPath=/liquibase/changelog \
+            --changelog-file=db/changelog.yaml \
+            update
+
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: migrate
+    # Run after a successful migration, or when it was skipped. Never after a failed one.
+    if: ${{ !cancelled() && (needs.migrate.result == 'success' || needs.migrate.result == 'skipped') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Deploy to Fly.io
+        run: flyctl deploy --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
