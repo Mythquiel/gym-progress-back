@@ -26,7 +26,10 @@ import java.time.OffsetDateTime;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+// open-in-view is disabled, so every public method must run in a transaction:
+// the mappers and ownership checks walk lazy associations (set -> exercise -> workout -> user).
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class WorkoutService {
 
@@ -39,6 +42,7 @@ public class WorkoutService {
     private final WorkoutExerciseMapper workoutExerciseMapper;
     private final SetMapper setMapper;
 
+    @Transactional(readOnly = true)
     public Page<WorkoutDto> listForUser(UUID userId, Pageable pageable) {
         return workoutRepository.findByUserIdOrderByDateDesc(userId, pageable)
                 .map(workoutMapper::toDto);
@@ -101,7 +105,9 @@ public class WorkoutService {
         ExerciseEntity exercise = exerciseRepository.findById(dto.getExerciseId())
                 .orElseThrow(() -> new NoSuchElementException("Exercise not found"));
 
-        int nextOrder = workout.getExercises().size();
+        int nextOrder = workout.getExercises().stream()
+                .mapToInt(e -> e.getOrderIndex() == null ? 0 : e.getOrderIndex())
+                .max().orElse(-1) + 1;
 
         WorkoutExerciseEntity we = WorkoutExerciseEntity.builder()
                 .workout(workout)
@@ -149,7 +155,9 @@ public class WorkoutService {
             throw new IllegalArgumentException("Exercise does not belong to this workout");
         }
 
-        int nextOrder = we.getSets().size();
+        int nextOrder = we.getSets().stream()
+                .mapToInt(s -> s.getOrderIndex() == null ? 0 : s.getOrderIndex())
+                .max().orElse(-1) + 1;
 
         SetEntity set = SetEntity.builder()
                 .workoutExercise(we)
