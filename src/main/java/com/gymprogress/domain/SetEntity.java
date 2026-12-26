@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.DynamicUpdate;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -18,7 +19,9 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+// Partial PUT /api/sets/{id}: write only the changed columns, otherwise two concurrent updates of different fields overwrite each other with stale values.
 @Entity
+@DynamicUpdate
 @Table(name = "sets")
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor

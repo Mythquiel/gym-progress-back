@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.DynamicUpdate;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -15,7 +16,9 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+// Partial PUT /api/profile (ProfileService.updateProfile): see SetEntity.
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
