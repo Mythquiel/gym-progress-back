@@ -11,6 +11,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.DynamicUpdate;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -22,7 +23,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+// Same reasoning as SetEntity: never rewrite columns that this transaction did not change.
 @Entity
+@DynamicUpdate
 @Table(name = "workout_exercises")
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
