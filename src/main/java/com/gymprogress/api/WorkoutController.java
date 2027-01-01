@@ -7,6 +7,8 @@ import com.gymprogress.api.dto.WorkoutCreateDto;
 import com.gymprogress.api.dto.WorkoutDto;
 import com.gymprogress.api.dto.WorkoutExerciseCreateDto;
 import com.gymprogress.api.dto.WorkoutExerciseDto;
+import com.gymprogress.api.dto.WorkoutExerciseOrderDto;
+import com.gymprogress.api.dto.WorkoutExerciseOrderItemDto;
 import com.gymprogress.api.dto.WorkoutUpdateDto;
 import com.gymprogress.app.WorkoutService;
 import com.gymprogress.security.SecurityUtils;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -70,6 +73,13 @@ public class WorkoutController {
             @Valid @RequestBody WorkoutExerciseCreateDto dto) {
         WorkoutExerciseDto created = workoutService.addExerciseToWorkout(workoutId, dto, SecurityUtils.getCurrentUserId());
         return ResponseEntity.created(URI.create("/api/workouts/" + workoutId + "/exercises/" + created.getId())).body(created);
+    }
+
+    @PutMapping("/{workoutId}/exercises/order")
+    public List<WorkoutExerciseOrderItemDto> reorderExercises(
+            @PathVariable UUID workoutId,
+            @Valid @RequestBody WorkoutExerciseOrderDto dto) {
+        return workoutService.reorderExercises(workoutId, dto, SecurityUtils.getCurrentUserId());
     }
 
     @DeleteMapping("/{workoutId}/exercises/{id}")

@@ -7,6 +7,8 @@ import com.gymprogress.api.dto.WorkoutCreateDto;
 import com.gymprogress.api.dto.WorkoutDto;
 import com.gymprogress.api.dto.WorkoutExerciseCreateDto;
 import com.gymprogress.api.dto.WorkoutExerciseDto;
+import com.gymprogress.api.dto.WorkoutExerciseOrderDto;
+import com.gymprogress.api.dto.WorkoutExerciseOrderItemDto;
 import com.gymprogress.api.dto.WorkoutUpdateDto;
 import com.gymprogress.api.mapper.SetMapper;
 import com.gymprogress.api.mapper.WorkoutExerciseMapper;
@@ -23,6 +25,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
@@ -99,7 +107,7 @@ public class WorkoutService {
 
     @Transactional
     public WorkoutExerciseDto addExerciseToWorkout(UUID workoutId, WorkoutExerciseCreateDto dto, UUID userId) {
-        WorkoutEntity workout = workoutRepository.findByIdAndUserId(workoutId, userId)
+        WorkoutEntity workout = workoutRepository.findByIdAndUserIdForUpdate(workoutId, userId)
                 .orElseThrow(() -> new NoSuchElementException("Workout not found"));
 
         ExerciseEntity exercise = exerciseRepository.findById(dto.getExerciseId())
@@ -139,6 +147,42 @@ public class WorkoutService {
         workoutExerciseRepository.delete(we);
         workout.setUpdatedAt(OffsetDateTime.now());
         workoutRepository.save(workout);
+    }
+
+    /**
+     * Rewrites order_index of every exercise of the workout to match {@code dto.workoutExerciseIds}
+     * (0..n-1) in one transaction. The list must be exactly the workout's exercises, otherwise nothing changes.
+     * Idempotent: repeating the same request yields the same state.
+     */
+    public List<WorkoutExerciseOrderItemDto> reorderExercises(UUID workoutId, WorkoutExerciseOrderDto dto, UUID userId) {
+        // Not found / someone else's workout look the same (404), like every other workout endpoint.
+        WorkoutEntity workout = workoutRepository.findByIdAndUserIdForUpdate(workoutId, userId)
+                .orElseThrow(() -> new NoSuchElementException("Workout not found"));
+
+        List<UUID> requested = dto.getWorkoutExerciseIds();
+        Map<UUID, WorkoutExerciseEntity> byId = workout.getExercises().stream()
+                .collect(Collectors.toMap(WorkoutExerciseEntity::getId, Function.identity()));
+
+        Set<UUID> distinct = new HashSet<>(requested);
+        if (distinct.size() != requested.size()) {
+            throw new IllegalArgumentException("workoutExerciseIds must not contain duplicates");
+        }
+        if (!distinct.equals(byId.keySet())) {
+            throw new IllegalArgumentException("workoutExerciseIds must list exactly the exercises of this workout");
+        }
+
+        for (int i = 0; i < requested.size(); i++) {
+            WorkoutExerciseEntity we = byId.get(requested.get(i));
+            if (we.getOrderIndex() == null || we.getOrderIndex() != i) {
+                we.setOrderIndex(i);
+            }
+        }
+        workout.setUpdatedAt(OffsetDateTime.now());
+        workoutRepository.save(workout);
+
+        return requested.stream()
+                .map(id -> new WorkoutExerciseOrderItemDto(id, byId.get(id).getOrderIndex()))
+                .toList();
     }
 
     // Set operations

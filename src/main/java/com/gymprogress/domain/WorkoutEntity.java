@@ -54,8 +54,9 @@ public class WorkoutEntity {
 
     private String notes;
 
+    // Tie-breakers keep the order deterministic for rows that share an order_index (legacy/imported workouts).
     @OneToMany(mappedBy = "workout", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @OrderBy("orderIndex ASC")
+    @OrderBy("orderIndex ASC, createdAt ASC, id ASC")
     @Builder.Default
     private List<WorkoutExerciseEntity> exercises = new ArrayList<>();
 
