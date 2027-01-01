@@ -126,6 +126,7 @@ Wszystkie endpointy poza oznaczonymi jako *publiczny* wymagają nagłówka `Auth
 | PUT | `/{id}` | Aktualizacja treningu |
 | DELETE | `/{id}` | Usunięcie treningu |
 | POST | `/{id}/exercises` | Dodanie ćwiczenia do treningu |
+| PUT | `/{id}/exercises/order` | Zmiana kolejności ćwiczeń: body `{"workoutExerciseIds": [...]}` musi zawierać dokładnie wszystkie ćwiczenia treningu |
 | DELETE | `/{id}/exercises/{weId}` | Usunięcie ćwiczenia z treningu |
 | POST | `/{id}/exercises/{weId}/sets` | Dodanie serii |
 
