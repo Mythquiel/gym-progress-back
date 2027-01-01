@@ -126,6 +126,7 @@ All endpoints except those marked *public* require `Authorization: Bearer <acces
 | PUT | `/{id}` | Update a workout |
 | DELETE | `/{id}` | Delete a workout |
 | POST | `/{id}/exercises` | Add an exercise to a workout |
+| PUT | `/{id}/exercises/order` | Reorder the exercises: body `{"workoutExerciseIds": [...]}` must list exactly all of the workout's exercises |
 | DELETE | `/{id}/exercises/{weId}` | Remove an exercise from a workout |
 | POST | `/{id}/exercises/{weId}/sets` | Add a set |
 
